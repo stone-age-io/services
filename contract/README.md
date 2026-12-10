@@ -17,6 +17,13 @@ nothing that already matches. See `stone apply --help` (TEMPLATES).
 |---|---|---|
 | `watchdog` | watchdog | `watchdog` |
 
+The `watchdog` Thing Type's prefix is `watchdog.{thing}`, the subjects the
+watchdog serves its endpoints on (`watchdog.{code}.cmd.*`). Up to 0.5.0 it was
+`app.watchdog.{thing}`. The platform refuses to change a Thing Type's prefix
+while any Thing uses the type, so in an organization that already has a
+watchdog Thing, applying this contract fails with a `400` until you follow the
+upgrade steps in the [CHANGELOG](../CHANGELOG.md).
+
 creds-keeper has no row: it never connects to NATS, and it signs in as the
 Thing of the process it serves.
 

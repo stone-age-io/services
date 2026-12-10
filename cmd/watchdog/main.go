@@ -45,6 +45,12 @@ func run(log *slog.Logger) error {
 	if creds == "" {
 		return errors.New("NATS_CREDS is required: the path to the account user's creds file")
 	}
+	if thingCode == "" {
+		return errors.New("THING_CODE is required: the code of the watchdog's Thing, which names its subjects (watchdog.{code}.cmd.*) and links the process to its Thing")
+	}
+	if _, err := watchdog.CommandPrefix(thingCode); err != nil {
+		return fmt.Errorf("THING_CODE: %w", err)
+	}
 	cfg := watchdog.Config{
 		EvalInterval: interval,
 		ChecksBucket: env("CHECKS_BUCKET", "watchdog_checks"),
@@ -114,9 +120,6 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		nc.Close()
 		return err
-	}
-	if thingCode == "" {
-		log.Warn("THING_CODE is not set: the discovery entry carries no Thing code, so the console cannot link this process to its Thing")
 	}
 	svc, err := w.AddService(version, thingCode)
 	if err != nil {

@@ -40,7 +40,7 @@ type checkJSON struct {
 }
 
 // ParseCheck parses and validates a check. The error lists every problem
-// found, so one round trip through watchdog.validate shows them all.
+// found, so one round trip through watchdog.{code}.cmd.validate shows them all.
 func ParseCheck(name string, data []byte, evalInterval time.Duration) (Check, error) {
 	var errs []error
 	if !ValidCheckName(name) {

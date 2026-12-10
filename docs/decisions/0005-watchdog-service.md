@@ -165,7 +165,7 @@ The endpoints are read-only:
 - **Stats:** the stats handler adds targets by state, loaded and invalid checks, and the last evaluation time. These are the same numbers as `/metrics`, so the CLI and console don't need Prometheus.
 - **No write endpoints.** That means no forget, silence, ack or reload. Silencing and escalation belong in rule-router.
 
-Each account is separate, so plain `watchdog.*` subjects don't collide across tenants.
+Each account is separate, so plain `watchdog.*` subjects don't collide across tenants. *(Amended: the endpoints are `watchdog.{code}.cmd.*`, scoped by the instance's Thing code. See [As implemented](#as-implemented), item 4.)*
 
 ### 8. Health and metrics
 
@@ -267,10 +267,11 @@ stone-age-io/services
 
 ## As implemented
 
-The watchdog shipped in [`stone-age-io/services`](https://github.com/stone-age-io/services) at commit `20b4bc2`, built on nats.go v1.55.0 and tested against an embedded nats-server 2.15.2. It follows the decision above, with three deviations, all found while building it:
+The watchdog shipped in [`stone-age-io/services`](https://github.com/stone-age-io/services) at commit `20b4bc2`, built on nats.go v1.55.0 and tested against an embedded nats-server 2.15.2. It follows the decision above, with three deviations, all found while building it, and one later amendment (item 4):
 
 1. **The default version is `0.0.0-dev`, not `dev`.** `micro.AddService` rejects a version that isn't SemVer, so a build without `-ldflags "-X main.version=..."` couldn't register the service. Release builds set a real version.
 2. **`watchdog.validate` takes `{"name": "...", "check": {...}}`.** §7 says it takes the check JSON. A check's name is its KV key, so it isn't inside the JSON, and the name has its own rule (`[a-zA-Z0-9_-]+`). Without the name in the request, the endpoint couldn't validate it.
 3. **Readiness runs on each request, with no cached prober.** The Control Plane caches its checks because they open connections and query the database ([Health & Metrics §2](https://github.com/stone-age-io/platform-docs/blob/main/docs/health-metrics.md)). Each of the watchdog's four checks only reads memory (connection status, an atomic flag, the check map, the last evaluation time), so a prober would add a goroutine and a cache with nothing to save. The response format and the `ok`/`warn`/`fail`/`skipped` rules are unchanged.
+4. **The endpoints are `watchdog.{code}.cmd.status`, `.checks` and `.validate`** (amended 2026-12-10). §7's `watchdog.*` came before [ADR 0008](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0008-application-namespace.md), whose rule 1 gives every application `{app}.{scope}.{channel}.{rest}`. The scope is the instance's Thing code, as the Agent's `agents.{code}.cmd.health`, so `THING_CODE` became required. The Thing Type's prefix moved from `app.watchdog.{thing}` to `watchdog.{thing}` to match. There is still one instance per account: the code makes the subjects follow the grammar, not two instances possible.
 
 One known gap: if an operator deletes a target's state key while a write for that same target is in progress, the key can be recreated. This affects only a target being forgotten, and deleting the key again fixes it. Closing the gap would need more locking than it's worth.

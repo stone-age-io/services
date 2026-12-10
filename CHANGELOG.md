@@ -20,6 +20,35 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+### watchdog
+
+- **Breaking: the endpoints move under the Thing code.** `watchdog.status`,
+  `watchdog.checks` and `watchdog.validate` are now
+  `watchdog.{THING_CODE}.cmd.status`, `.checks` and `.validate`, the subject
+  shape of [ADR 0008](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0008-application-namespace.md)
+  rule 1 (ADR 0005, As implemented, item 4). Update any script, rule or
+  console request that calls them. `$SRV.PING`, `INFO` and `STATS` are
+  unchanged.
+- **Breaking: `THING_CODE` is required.** Unset or not a valid code, the
+  watchdog refuses to start, because it names the subjects.
+- **The docs' example check watches the Agent's heartbeats,**
+  `agents.*.heartbeat`. It watched `site.*.heartbeat`, which nothing publishes.
+
+### Contract
+
+- **Breaking: the `watchdog` role subscribes to `watchdog.*.cmd.>`,** not
+  `watchdog.>`.
+- **Breaking: the `watchdog` Thing Type's prefix is `watchdog.{thing}`,** not
+  `app.watchdog.{thing}`. The platform refuses to change a Thing Type's prefix
+  while any Thing uses the type, so in an organization that already runs a
+  watchdog:
+  1. Note the watchdog Thing's code, and delete the Thing.
+  2. Apply the contract: `stone apply --template contract/`.
+  3. Create the Thing again with the `watchdog` type and the `watchdog` role
+     ([creds-keeper §2](docs/creds-keeper.md#2-set-up-the-platform)), and give
+     the watchdog its new password or creds file.
+  4. Start the new watchdog with `THING_CODE` set to the Thing's code.
+
 ## [0.5.0] — 2026-11-22
 
 The keeper's package moved to the kit, and the watchdog runs it in its own

@@ -23,7 +23,7 @@ publish_permissions:
   - "$JS.ACK.KV_watchdog_state.>"
   - "$JS.FC.KV_watchdog_state.>"
 subscribe_permissions:
-  - "watchdog.>"
+  - "watchdog.*.cmd.>"
   - "*.*.heartbeat"
   - "*.*.heartbeat.>"
   - "_INBOX.>"

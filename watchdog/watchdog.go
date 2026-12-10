@@ -369,7 +369,7 @@ func (w *Watchdog) checkChecks(context.Context) health.Result {
 	if len(bad) > 0 {
 		sort.Strings(bad)
 		return health.Warn(fmt.Sprintf("%d of %d invalid: %s", len(bad), total, strings.Join(bad, ", ")),
-			"nats req watchdog.checks '' shows each error")
+			"nats req watchdog.<THING_CODE>.cmd.checks '' shows each error")
 	}
 	return health.OK(fmt.Sprintf("%d loaded", total))
 }

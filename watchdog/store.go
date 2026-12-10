@@ -12,7 +12,7 @@ import (
 )
 
 // stateJSON is a target as stored in the state bucket and returned by
-// watchdog.status.
+// watchdog.{code}.cmd.status.
 type stateJSON struct {
 	Check    string     `json:"check"`
 	Target   string     `json:"target"`

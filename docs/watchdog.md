@@ -11,11 +11,11 @@ The design and the alternatives it rejected are in [ADR 0005](decisions/0005-wat
 ## 1. How It Works
 
 ```
- site.gw-01.heartbeat ──┐
- site.gw-02.heartbeat ──┼──► watchdog ──► KV watchdog_state ──► console
- site.gw-03.heartbeat ──┘       ▲              │
-                                │              └──► rule-router ──► Slack, ntfy, email
-                     KV watchdog_checks
+ agents.gw-01.heartbeat ──┐
+ agents.gw-02.heartbeat ──┼──► watchdog ──► KV watchdog_state ──► console
+ agents.gw-03.heartbeat ──┘       ▲              │
+                                  │              └──► rule-router ──► Slack, ntfy, email
+                       KV watchdog_checks
 ```
 
 1. **Checks** live in the `watchdog_checks` KV bucket, one key per check. Each check names a subject to watch.
@@ -61,7 +61,7 @@ The watchdog is configured by environment variables only.
 |---|---|---|
 | `NATS_URL` | `nats://localhost:4222` | |
 | `NATS_CREDS` | none | **Required.** Path to the account user's creds file. |
-| `THING_CODE` | none | This instance's Thing code. It goes into the discovery metadata as `code`, which is how the console links the running process to its Thing (ADR 0008). Unset, the watchdog still runs and logs a warning at startup. |
+| `THING_CODE` | **required** | This instance's Thing code. Its [endpoints](#6-endpoints) are `watchdog.{THING_CODE}.cmd.*`, and it goes into the discovery metadata as `code`, which is how the console links the running process to its Thing (ADR 0008). Unset or not a valid code, the watchdog refuses to start. |
 | `HTTP_ADDR` | `:8080` | Serves `/api/ready` and `/metrics`. |
 | `METRICS_TOKEN` | none | When set, `/metrics` requires it as a Bearer token or a Basic password. `/api/ready` never asks for one. |
 | `EVAL_INTERVAL` | `10s` | How often targets are evaluated. |
@@ -105,7 +105,7 @@ The Thing, its type and its role are set up as [creds-keeper §2](creds-keeper.m
 
 ### Permissions
 
-This is the least the watchdog's user needs, for the default bucket names and checks under `site.>`. An integration test (`TestLeastPrivilegePermissions`) runs the watchdog with exactly this list, so it stays correct.
+This is the least the watchdog's user needs, for the default bucket names and checks on the Agent's heartbeats (`agents.*.heartbeat`). An integration test (`TestLeastPrivilegePermissions`) runs the watchdog with exactly this list, so it stays correct.
 
 ```
 publish:
@@ -125,13 +125,13 @@ publish:
 subscribe:
   allow:
     - "_INBOX.>"
-    - "watchdog.>"
+    - "watchdog.*.cmd.>"
     - "$SRV.>"
-    - "site.>"          # the subjects your checks watch
+    - "agents.*.heartbeat"   # the subjects your checks watch
 allow_responses: true
 ```
 
-- **Checks on other subjects:** replace `site.>` with the subjects your checks watch.
+- **Checks on other subjects:** replace `agents.*.heartbeat` with the subjects your checks watch.
 - **Buckets created beforehand:** you can drop the two `STREAM.CREATE` lines.
 - **Different bucket names:** change every `watchdog_checks` and `watchdog_state` above to match.
 
@@ -142,8 +142,8 @@ allow_responses: true
 A check is a JSON value in `watchdog_checks`. Its key is the check's name, which may hold letters, digits, `_` and `-`.
 
 ```bash
-nats kv put watchdog_checks gateways '{
-  "subject": "site.*.heartbeat",
+nats kv put watchdog_checks agents '{
+  "subject": "agents.*.heartbeat",
   "target_token": 1,
   "timeout": "5m",
   "expected": ["gw-01", "gw-02"]
@@ -188,7 +188,7 @@ Changes take effect immediately, with no restart.
 Unknown fields are errors, so a misspelled `timout` is rejected rather than ignored. To check a check before writing it:
 
 ```bash
-nats req watchdog.validate '{"name": "gateways", "check": {"subject": "site.*.heartbeat", "timeout": "5m"}}'
+nats req watchdog.WD-7KQ-2MX.cmd.validate '{"name": "agents", "check": {"subject": "agents.*.heartbeat", "timeout": "5m"}}'
 ```
 
 ```json
@@ -198,7 +198,7 @@ nats req watchdog.validate '{"name": "gateways", "check": {"subject": "site.*.he
 To see which loaded checks are invalid, and why:
 
 ```bash
-nats req watchdog.checks ''
+nats req watchdog.WD-7KQ-2MX.cmd.checks ''
 ```
 
 ---
@@ -208,11 +208,11 @@ nats req watchdog.checks ''
 `watchdog_state` holds one key per target, named `{check}.{target}`:
 
 ```bash
-nats kv get watchdog_state gateways.gw-01
+nats kv get watchdog_state agents.gw-01
 ```
 
 ```json
-{"check": "gateways", "target": "gw-01", "state": "down",
+{"check": "agents", "target": "gw-01", "state": "down",
  "since": "2026-11-07T10:15:00Z", "last_seen": "2026-11-07T10:09:58Z"}
 ```
 
@@ -225,8 +225,8 @@ nats kv get watchdog_state gateways.gw-01
 Keys are written only when a target's state changes, so `last_seen` in KV is not live. For the live value, ask the watchdog:
 
 ```bash
-nats req watchdog.status '{"state": "down"}'
-nats req watchdog.status '{"check": "gateways"}'
+nats req watchdog.WD-7KQ-2MX.cmd.status '{"state": "down"}'
+nats req watchdog.WD-7KQ-2MX.cmd.status '{"check": "agents"}'
 ```
 
 ### Forget a target
@@ -234,7 +234,7 @@ nats req watchdog.status '{"check": "gateways"}'
 A decommissioned device would otherwise stay `down` forever. Delete its key:
 
 ```bash
-nats kv del watchdog_state gateways.gw-01
+nats kv del watchdog_state agents.gw-01
 ```
 
 The watchdog drops it from memory. If it reports again, it's learned again. If it's in `expected`, remove it from the check too.
@@ -281,11 +281,13 @@ The rule-router user needs permission to create a consumer on the `KV_watchdog_s
 
 The watchdog is a NATS micro service, so `nats micro ls` lists it, and `$SRV.PING`, `$SRV.INFO` and `$SRV.STATS` work as for any micro service. Its own endpoints are read-only. KV is the only way to change anything.
 
+The endpoints sit under the instance's Thing code, `watchdog.{THING_CODE}.cmd`, the subject shape every application uses ([ADR 0008](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0008-application-namespace.md) rule 1). The examples on this page use `WD-7KQ-2MX`.
+
 | Subject | Request | Returns |
 |---|---|---|
-| `watchdog.status` | optional `{"check": "...", "state": "..."}` | `{"targets": [...]}`, each with its live `last_seen` |
-| `watchdog.checks` | empty | `{"checks": [...]}`, each `ok` with its subject and timeout, or `invalid` with its error |
-| `watchdog.validate` | `{"name": "...", "check": {...}}` | `{"ok": true}`, or `{"ok": false, "errors": [...]}` |
+| `watchdog.{code}.cmd.status` | optional `{"check": "...", "state": "..."}` | `{"targets": [...]}`, each with its live `last_seen` |
+| `watchdog.{code}.cmd.checks` | empty | `{"checks": [...]}`, each `ok` with its subject and timeout, or `invalid` with its error |
+| `watchdog.{code}.cmd.validate` | `{"name": "...", "check": {...}}` | `{"ok": true}`, or `{"ok": false, "errors": [...]}` |
 
 A malformed request gets a standard micro error (`Nats-Service-Error-Code: 400`).
 
@@ -354,7 +356,7 @@ A crashed or stuck watchdog detects nothing, so something outside it must watch 
 
 | Symptom | Likely cause |
 |---|---|
-| A check never loads | It's invalid. `nats req watchdog.checks ''` shows the error. |
+| A check never loads | It's invalid. `nats req watchdog.<THING_CODE>.cmd.checks ''` shows the error. |
 | A target never appears | Its messages don't match the check's `subject`, the target name holds a character a KV key can't, or `max_targets` is reached. Check `watchdog_targets_rejected_total`. |
 | Targets flap between `up` and `down` | `timeout` is too close to the sender's interval. Use about 3×. |
 | Everything went `down` at once | The senders lost connectivity, not the watchdog: a watchdog disconnect never causes this. Check the network between the sites and the hub. |

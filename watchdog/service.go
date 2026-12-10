@@ -2,27 +2,42 @@ package watchdog
 
 import (
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go/micro"
+
+	"github.com/stone-age-io/kit/codes"
+	"github.com/stone-age-io/kit/subjects"
 )
+
+// CommandPrefix is the subject the endpoints sit under for the instance with
+// Thing code code: watchdog.{code}.cmd, the shape of ADR 0008 rule 1 with the
+// Thing code as the one scope token, as the Agent's agents.{code}.cmd.
+func CommandPrefix(code string) (string, error) {
+	if !codes.Valid(code) {
+		return "", fmt.Errorf("thing code %q is not a valid code", code)
+	}
+	return subjects.Join("watchdog", code, subjects.Cmd)
+}
 
 // AddService registers the watchdog as a NATS micro service. Its endpoints
 // are read-only: KV is the only way to change anything.
 //
-// code is this instance's Thing code. It goes into the metadata as "code",
-// the key the console joins a running service to its Thing on (ADR 0008
-// rule 4). The metadata matches what the kit's natsx.RegisterService writes;
-// the watchdog builds its own config because it needs a StatsHandler, which
-// the kit's Service does not take. An empty code registers without one, so
-// the endpoints still work, and the caller warns.
+// code is this instance's Thing code, and it is required. The endpoints sit
+// under CommandPrefix(code), and the metadata carries it as "code", the key the
+// console joins a running service to its Thing on (ADR 0008 rule 4). The
+// metadata matches what the kit's natsx.RegisterService writes; the watchdog
+// builds its own config because it needs a StatsHandler, which the kit's
+// Service does not take.
 func (w *Watchdog) AddService(version, code string) (micro.Service, error) {
-	meta := map[string]string{"version": version}
-	if code != "" {
-		meta["code"] = code
+	prefix, err := CommandPrefix(code)
+	if err != nil {
+		return nil, err
 	}
+	meta := map[string]string{"version": version, "code": code}
 	svc, err := micro.AddService(w.nc, micro.Config{
 		Name:         "watchdog",
 		Version:      version,
@@ -33,7 +48,7 @@ func (w *Watchdog) AddService(version, code string) (micro.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := svc.AddGroup("watchdog")
+	g := svc.AddGroup(prefix)
 	for name, h := range map[string]micro.HandlerFunc{
 		"status":   w.handleStatus,
 		"checks":   w.handleChecks,

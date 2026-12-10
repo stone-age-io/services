@@ -115,7 +115,7 @@ func (w permWriter) Write(p []byte) (int, error) {
 }
 
 // watchdogPermissions is the least a watchdog user needs, for the default
-// bucket names and checks under site.>. docs/watchdog.md copies this list;
+// bucket names and checks on the Agent's heartbeats. docs/watchdog.md copies this list;
 // keep the two in step.
 var watchdogPermissions = &server.Permissions{
 	Publish: &server.SubjectPermission{Allow: []string{
@@ -134,9 +134,9 @@ var watchdogPermissions = &server.Permissions{
 	}},
 	Subscribe: &server.SubjectPermission{Allow: []string{
 		"_INBOX.>",
-		"watchdog.>",
+		"watchdog.*.cmd.>",
 		"$SRV.>",
-		"site.>",
+		"agents.*.heartbeat",
 	}},
 	Response: &server.ResponsePermission{MaxMsgs: 1},
 }
@@ -168,7 +168,7 @@ func TestLeastPrivilegePermissions(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(w.Stop)
-	svc, err := w.AddService("0.1.0", "")
+	svc, err := w.AddService("0.1.0", "WD-0001")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,12 +181,12 @@ func TestLeastPrivilegePermissions(t *testing.T) {
 	e := newEnvConn(t, admin)
 
 	e.putCheck("gw", gwCheck)
-	stop := e.beat("site.gw-01.hb")
+	stop := e.beat("agents.gw-01.heartbeat")
 	e.waitState("gw.gw-01", Up)
 	stop()
 	e.waitState("gw.gw-02", Down)
 
-	for _, subject := range []string{"watchdog.status", "watchdog.checks", "$SRV.PING.watchdog"} {
+	for _, subject := range []string{"watchdog.WD-0001.cmd.status", "watchdog.WD-0001.cmd.checks", "$SRV.PING.watchdog"} {
 		msg, err := admin.Request(subject, nil, time.Second)
 		if err != nil {
 			t.Fatalf("%s: %v", subject, err)

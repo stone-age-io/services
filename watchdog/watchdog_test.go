@@ -131,14 +131,14 @@ func (e *env) beat(subject string) (stop func()) {
 	return func() { close(done) }
 }
 
-const gwCheck = `{"subject":"site.*.hb","target_token":1,"timeout":"100ms","expected":["gw-02"]}`
+const gwCheck = `{"subject":"agents.*.heartbeat","target_token":1,"timeout":"100ms","expected":["gw-02"]}`
 
 func TestLifecycle(t *testing.T) {
 	e := newEnv(t)
 	e.putCheck("gw", gwCheck)
 	e.start()
 
-	stop := e.beat("site.gw-01.hb")
+	stop := e.beat("agents.gw-01.heartbeat")
 	e.waitState("gw.gw-01", Up)
 	if s := e.waitState("gw.gw-02", Down); s.LastSeen != nil {
 		t.Fatalf("gw-02 never reported, want last_seen null, got %v", s.LastSeen)
@@ -148,7 +148,7 @@ func TestLifecycle(t *testing.T) {
 	if s := e.waitState("gw.gw-01", Down); s.LastSeen == nil {
 		t.Fatal("want last_seen on a target that reported")
 	}
-	stop = e.beat("site.gw-01.hb")
+	stop = e.beat("agents.gw-01.heartbeat")
 	defer stop()
 	e.waitState("gw.gw-01", Up)
 
@@ -257,21 +257,26 @@ func TestService(t *testing.T) {
 		return string(msg.Data)
 	}
 
-	if got := req("watchdog.status", `{"state":"down"}`); !strings.Contains(got, `"target":"gw-02"`) {
+	if got := req("watchdog.WD-0001.cmd.status", `{"state":"down"}`); !strings.Contains(got, `"target":"gw-02"`) {
 		t.Fatalf("status: %s", got)
 	}
-	if got := req("watchdog.status", `{"state":"sideways"}`); got != "error 400" {
+	if got := req("watchdog.WD-0001.cmd.status", `{"state":"sideways"}`); got != "error 400" {
 		t.Fatalf("status with bad state: %s", got)
 	}
-	got := req("watchdog.checks", "")
+	got := req("watchdog.WD-0001.cmd.checks", "")
 	if !strings.Contains(got, `"name":"bad","status":"invalid"`) || !strings.Contains(got, `"name":"gw","status":"ok"`) {
 		t.Fatalf("checks: %s", got)
 	}
-	if got := req("watchdog.validate", `{"name":"x","check":`+gwCheck+`}`); got != `{"ok":true}` {
+	if got := req("watchdog.WD-0001.cmd.validate", `{"name":"x","check":`+gwCheck+`}`); got != `{"ok":true}` {
 		t.Fatalf("validate ok: %s", got)
 	}
-	if got := req("watchdog.validate", `{"name":"x","check":{"subject":"a.*"}}`); !strings.Contains(got, `"ok":false`) {
+	if got := req("watchdog.WD-0001.cmd.validate", `{"name":"x","check":{"subject":"a.*"}}`); !strings.Contains(got, `"ok":false`) {
 		t.Fatalf("validate bad: %s", got)
+	}
+
+	// The endpoints sit under the Thing code only (ADR 0008 rule 1).
+	if _, err := e.nc.Request("watchdog.status", nil, 200*time.Millisecond); err == nil {
+		t.Fatal("watchdog.status, the old unscoped subject, still answers")
 	}
 
 	stats := req("$SRV.STATS.watchdog", "")
@@ -302,4 +307,20 @@ type testWriter struct{ t *testing.T }
 func (w testWriter) Write(p []byte) (int, error) {
 	w.t.Log(strings.TrimSpace(string(p)))
 	return len(p), nil
+}
+
+// The endpoints are named by the Thing code, so AddService refuses to run
+// without a valid one rather than register somewhere nothing addresses.
+func TestAddServiceRequiresCode(t *testing.T) {
+	e := newEnv(t)
+	w := e.start()
+	for _, code := range []string{"", "WD.1", "WD*", "has space", "-WD"} {
+		if svc, err := w.AddService("0.1.0", code); err == nil {
+			_ = svc.Stop()
+			t.Errorf("AddService(%q) registered, want an error", code)
+		}
+	}
+	if got, err := CommandPrefix("WD-0001"); err != nil || got != "watchdog.WD-0001.cmd" {
+		t.Fatalf("CommandPrefix = %q, %v", got, err)
+	}
 }

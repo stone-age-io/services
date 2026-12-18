@@ -6,6 +6,7 @@ Small, account-scoped NATS services for the [Stone-Age.io](https://stone-age.io)
 |---|---|
 | [Watchdog](docs/watchdog.md) | Reports when targets stop sending messages. |
 | [creds-keeper](docs/creds-keeper.md) | Keeps a creds file current from the platform for a program that is not ours, such as Telegraf or rule-router, so Regenerate and Revoke reach it. |
+| [History](docs/history.md) | Keeps an organization's telemetry, events and twin values in its VictoriaMetrics and VictoriaLogs, answers queries on them, and serves the inventory for dashboards to join on. |
 
 ---
 
@@ -32,16 +33,19 @@ Simple and easy to maintain beats clever. A service belongs here only if:
 
 creds-keeper is admitted on different grounds: it lets a program that cannot link the kit, such as Telegraf, rule-router or eKuiper, get its creds file from the platform. Our own services run the same package in their own process.
 
+history meets rules 2 to 4, and for rule 1 it needs state over time: it keeps months of it. It replaces a hand-written Telegraf config per organization, which drops an event's text unless the config lists every field ([ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md)).
+
 ## Onboarding an organization
 
-[`contract/`](contract/) holds watchdog's Thing Type and NATS role. As an owner
-or admin of the organization, run `stone apply --template contract/`.
-creds-keeper needs nothing from it: it never connects to NATS.
+[`contract/`](contract/) holds the Thing Types and NATS roles of watchdog and
+history. As an owner or admin of the organization, run
+`stone apply --template contract/`. creds-keeper needs nothing from it: it
+never connects to NATS.
 
 ## Decisions
 
 - [ADR 0005: A Watchdog Service for Message Absence](docs/decisions/0005-watchdog-service.md)
-- [ADR 0006: History Services for Metrics and Logs](docs/decisions/0006-history-services.md) (superseded by [ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md): one history service per organization; nothing built)
+- [ADR 0006: History Services for Metrics and Logs](docs/decisions/0006-history-services.md) (superseded by [ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md): one history service per organization, built as [history](docs/history.md))
 - [ADR 0007: creds-keeper, Platform-Managed Credentials for Account Services](docs/decisions/0007-creds-keeper.md) (amended by [ADR 0009](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0009-thing-credentials-in-kit.md): our own programs run the keeper in process)
 
 The platform's own decisions (0001 to 0004) are in [platform-docs](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions.md). The numbers are shared, so a new one here takes the next free number across both.
@@ -63,10 +67,21 @@ docker build --build-arg SERVICE=watchdog -t watchdog .
 ```
 
 The integration tests run an embedded `nats-server`, so you don't need a server.
+history's tests against real stores need a VictoriaMetrics and a VictoriaLogs,
+and are skipped without them:
+
+```bash
+docker run -d -p 8428:8428 victoriametrics/victoria-metrics:v1.151.0 -dedup.minScrapeInterval=1ms
+docker run -d -p 9428:9428 victoriametrics/victoria-logs:v1.56.0
+HISTORY_TEST_METRICS_URL=http://127.0.0.1:8428 HISTORY_TEST_EVENTS_URL=http://127.0.0.1:9428 go test ./history/
+```
+
+In CI they fail rather than skip, and the workflow starts both.
 
 To add a service:
 
 1. Add `cmd/<service>/main.go` and a `<service>/` package.
 2. Add a build and an archive to `.goreleaser.yaml`.
-3. Add the service to the image matrix in `.github/workflows/release.yml`.
+3. Add the service to the image matrices in `.github/workflows/release.yml`
+   and `.github/workflows/ci.yml`.
 4. Write `docs/<service>.md` and list it in the table above.

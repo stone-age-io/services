@@ -31,7 +31,22 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # history's integration tests run against the real stores, which fail
+      # rather than skip when CI is set and these are missing. docker run
+      # rather than service containers, which cannot take the flag
+      # VictoriaMetrics needs (ADR 0010 rule 4).
+      - name: Start VictoriaMetrics and VictoriaLogs
+        run: |
+          docker run -d --name vm -p 8428:8428 victoriametrics/victoria-metrics:v1.151.0 -dedup.minScrapeInterval=1ms
+          docker run -d --name vl -p 9428:9428 victoriametrics/victoria-logs:v1.56.0
+          for url in http://127.0.0.1:8428/health http://127.0.0.1:9428/health; do
+            timeout 60 sh -c "until curl -sf $url >/dev/null; do sleep 1; done"
+          done
+
       - name: Test
+        env:
+          HISTORY_TEST_METRICS_URL: http://127.0.0.1:8428
+          HISTORY_TEST_EVENTS_URL: http://127.0.0.1:9428
         run: go test -race ./...
 
   # Builds the image for every service without pushing, so a broken
@@ -40,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [watchdog, creds-keeper]
+        service: [watchdog, creds-keeper, history]
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4

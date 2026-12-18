@@ -1,7 +1,7 @@
 # The services contract
 
-What an organization needs on the platform to run watchdog: its Thing Type
-and NATS role. It is a `stone` template, so onboarding an organization is one
+What an organization needs on the platform to run watchdog and history: their
+Thing Types and NATS roles. It is a `stone` template, so onboarding an organization is one
 command, run as an owner or admin of it:
 
 ```sh
@@ -16,6 +16,7 @@ nothing that already matches. See `stone apply --help` (TEMPLATES).
 | Thing Type | Process | NATS role |
 |---|---|---|
 | `watchdog` | watchdog | `watchdog` |
+| `history` | history | `history` |
 
 The `watchdog` Thing Type's prefix is `watchdog.{thing}`, the subjects the
 watchdog serves its endpoints on (`watchdog.{code}.cmd.*`). Up to 0.5.0 it was
@@ -31,3 +32,11 @@ The `watchdog` role subscribes to every heartbeat channel (`*.*.heartbeat`
 and `*.*.heartbeat.>`). A check on any other subject needs that subject added
 to the role. If you change `CHECKS_BUCKET` or `STATE_BUCKET`, change the
 bucket names here too.
+
+The `history` Thing Type's prefix is `history`, the subjects the service
+answers on (`history.cmd.*`). They have no Thing code, because an account runs
+one history service. The `history` role reads any stream of the account
+through a consumer named `history`, so changing `STREAMS` needs no change
+here. A history Thing also needs **Can read the inventory**, which only an
+owner or admin can tick on its edit page, and which this template does not
+set: it is a setting of the Thing, not of its type.

@@ -1,0 +1,4 @@
+code: history
+name: History
+description: "history: keeps the organization's telemetry, events and twin values in its VictoriaMetrics and VictoriaLogs, answers queries on them as a NATS micro service, and serves the inventory for VictoriaMetrics to scrape."
+subject_prefix: history

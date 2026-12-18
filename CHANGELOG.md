@@ -7,8 +7,9 @@ every service in the repository, so one version covers them all.
 The services are **before 1.0**, so a minor version can change any surface,
 and each entry says when one did. The surfaces worth pinning against: the
 environment variables, the KV bucket formats and the micro endpoints in
-[`docs/watchdog.md`](docs/watchdog.md) and
-[`docs/creds-keeper.md`](docs/creds-keeper.md), and the NATS roles in
+[`docs/watchdog.md`](docs/watchdog.md),
+[`docs/creds-keeper.md`](docs/creds-keeper.md) and
+[`docs/history.md`](docs/history.md), and the NATS roles in
 [`contract/`](contract/).
 
 > [!NOTE]
@@ -19,6 +20,20 @@ environment variables, the KV bucket formats and the micro endpoints in
 > placeholder line turns that guard off.
 
 ## [Unreleased]
+
+### history
+
+- **New service: history** ([ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md)).
+  It reads the streams in `STREAMS` and the twin bucket with a durable
+  consumer named `history`, and writes telemetry and numeric twin values to
+  the organization's VictoriaMetrics, and events and other twin values to its
+  VictoriaLogs. It acknowledges a message only once its store has accepted
+  it. It answers `history.cmd.metrics.query`, `.metrics.query_range` and
+  `.events.query` with the store's answer unchanged, within the limits of
+  ADR 0006. Each minute it reads the organization's inventory from the
+  platform's `GET /api/me/inventory` and serves it at `/inventory` for
+  VictoriaMetrics to scrape. It needs the platform release with
+  `reads_inventory`. See [`docs/history.md`](docs/history.md).
 
 ### watchdog
 
@@ -36,6 +51,7 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ### Contract
 
+- **The `history` Thing Type and NATS role.**
 - **Breaking: the `watchdog` role subscribes to `watchdog.*.cmd.>`,** not
   `watchdog.>`.
 - **Breaking: the `watchdog` Thing Type's prefix is `watchdog.{thing}`,** not

@@ -36,7 +36,18 @@ jobs:
       - name: Build release notes from CHANGELOG.md
         run: bash scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
 
+      - name: Start VictoriaMetrics and VictoriaLogs
+        run: |
+          docker run -d --name vm -p 8428:8428 victoriametrics/victoria-metrics:v1.151.0 -dedup.minScrapeInterval=1ms
+          docker run -d --name vl -p 9428:9428 victoriametrics/victoria-logs:v1.56.0
+          for url in http://127.0.0.1:8428/health http://127.0.0.1:9428/health; do
+            timeout 60 sh -c "until curl -sf $url >/dev/null; do sleep 1; done"
+          done
+
       - name: Test
+        env:
+          HISTORY_TEST_METRICS_URL: http://127.0.0.1:8428
+          HISTORY_TEST_EVENTS_URL: http://127.0.0.1:9428
         run: go test -race ./...
 
       - uses: goreleaser/goreleaser-action@v7
@@ -66,7 +77,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [watchdog, creds-keeper]
+        service: [watchdog, creds-keeper, history]
     steps:
       - uses: actions/checkout@v7
 

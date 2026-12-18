@@ -1,7 +1,8 @@
 # ADR 0006: History Services for Metrics and Logs
 
-**Status:** Deferred. Nothing in this ADR is built. See [Why deferred](#why-deferred).
-**Date:** 2026-11-07 (deferred 2026-11-06)
+**Status:** Superseded by [ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md). Nothing in this ADR was built.
+**Date:** 2026-11-07 (deferred 2026-11-06, superseded 2026-12-17)
+**Superseded by:** [ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md), 2026-12-17. One `history` service in each organization writes VictoriaMetrics and VictoriaLogs and answers the console's queries, in place of the two read services here. Its query endpoints keep §3 to §5: requests that mirror the backend's own API, the limits and the errors. Set `MAX_POINTS` as the list under [Why deferred](#why-deferred) says, not to the 11,000 in §4. §2's default, one database per account, is ADR 0010 rule 4, and the shared layout stays deferred. §8's `history.` prefix stays, as `history.cmd.metrics.*` and `history.cmd.events.*`. §9 is reversed: events are stored in VictoriaLogs. The rest of this page is kept as it was.
 
 > This ADR decides how the console and other NATS clients read **long-term** history: months of metrics, and later, searchable logs. It adds two small services to [`stone-age-io/services`](https://github.com/stone-age-io/services), built to the same rules as the [Watchdog (ADR 0005)](./0005-watchdog-service.md). `history-metrics` and `history-logs` are both designed here so the two match. Neither is built until a real need appears.
 

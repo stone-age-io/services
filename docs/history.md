@@ -31,7 +31,7 @@ There is one instance per organization account, with its own VictoriaMetrics and
 ### Before you start
 
 - **The two databases.** One VictoriaMetrics and one VictoriaLogs for the organization. Run VictoriaMetrics with `-dedup.minScrapeInterval=1ms` ([§5](#5-restarts-outages-and-repeats)). Use no larger value: VictoriaMetrics keeps one sample in each interval, so a larger value drops real readings. ADR 0010 suggests 13 months of retention for metrics (`-retentionPeriod=13M`) and 90 days for events (`-retentionPeriod=90d`).
-- **The streams.** The organization's streams must exist and hold the subjects to keep, such as `temp-probe.>` or `acc.>`. A stream's `max_age` is how long a store can be down before the history has a gap, so make it a week or more.
+- **The streams.** The organization's streams must exist and hold the subjects to keep, such as `temp-probe.*.telemetry.>` and `acc.*.evt.>`. Never let a stream hold `cmd`: it answers each request with its own ack, ahead of the responder. A stream's `max_age` is how long a store can be down before the history has a gap, so make it a week or more.
 - **The platform.** Apply the [contract](../contract/), then create the service's Thing with the `history` type and the `history` NATS role, as [creds-keeper §2](creds-keeper.md#2-set-up-the-platform) describes. An owner or admin then ticks **Can read the inventory** on the Thing's edit page. Without it, the platform refuses the inventory call.
 
 ### Container

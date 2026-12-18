@@ -112,15 +112,23 @@ scrape_configs:
 - **Scrape exactly one instance.** Two targets that serve the same inventory give each Thing two info series, and every join then fails with a duplicate-series error.
 - **Alert on the scrape's `up` series.** While the scrape fails, location panels are empty. The readings are not affected.
 
-A dashboard joins the readings to the inventory `@ now()`:
+A dashboard joins the readings to the inventory as it is now, over a window
+of at least two scrape intervals:
 
 ```
 avg by (location) (
   thing_celsius
     * on(org, thing) group_left(name, location, location_path)
-      (stone_thing_info @ now())
+      default_rollup(stone_thing_info[2m] @ now())
 )
 ```
+
+Keep the window. `[2m]` covers the 30-second scrape above with room to spare.
+Without a window, a chart looks back one step from now, and at a step shorter
+than the scrape interval it finds no inventory and draws nothing.
+`default_rollup` stops at the staleness marker that ends a moved Thing's old
+series, so the Thing counts once. `last_over_time` would count it in both
+places.
 
 ### Permissions
 

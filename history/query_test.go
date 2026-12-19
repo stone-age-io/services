@@ -207,7 +207,7 @@ func TestServiceMetadataCarriesTheThingCode(t *testing.T) {
 	f := newFakeStores(t)
 	nc, _ := queryService(t, f, nil, nil)
 	m := request(t, nc, "$SRV.INFO.history", "")
-	if !strings.Contains(string(m.Data), `"code":"HIST-1"`) || !strings.Contains(string(m.Data), `"history.cmd.metrics.query"`) {
+	if !strings.Contains(string(m.Data), `"code":"HIST-1"`) || !strings.Contains(string(m.Data), `"history.HIST-1.cmd.metrics.query"`) {
 		t.Errorf("$SRV.INFO: %s", m.Data)
 	}
 }
@@ -224,6 +224,25 @@ func TestParseStep(t *testing.T) {
 	for _, in := range []string{"", "d", "-5s", "0", "1y", "5x"} {
 		if _, err := parseStep(in); err == nil {
 			t.Errorf("parseStep(%q) accepted", in)
+		}
+	}
+}
+
+// The endpoints sit under the instance's Thing code (ADR 0008 rule 1), as the
+// watchdog's do, and the unscoped subjects of v0.6.0 have no responder.
+func TestEndpointsAreScopedByThingCode(t *testing.T) {
+	nc, _ := queryService(t, newFakeStores(t), nil, nil)
+
+	m := request(t, nc, "history.HIST-1.cmd.metrics.query", `{"query":"up"}`)
+	if m.Header.Get("Nats-Service-Error-Code") != "" {
+		t.Fatalf("the scoped subject answered with an error: %s", m.Header.Get("Nats-Service-Error"))
+	}
+	if _, err := nc.Request("history.cmd.metrics.query", []byte(`{"query":"up"}`), 300*time.Millisecond); err == nil {
+		t.Error("history.cmd.metrics.query still has a responder")
+	}
+	for _, bad := range []string{"", "has.dot", "*"} {
+		if _, err := CommandPrefix(bad); err == nil {
+			t.Errorf("CommandPrefix(%q) accepted an invalid code", bad)
 		}
 	}
 }

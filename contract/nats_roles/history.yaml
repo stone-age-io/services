@@ -6,6 +6,6 @@ publish_permissions:
   - "$JS.API.CONSUMER.MSG.NEXT.*.history"
   - "$JS.ACK.*.history.>"
 subscribe_permissions:
-  - "history.cmd.>"
+  - "history.*.cmd.>"
   - "_INBOX.>"
   - "$SRV.>"

@@ -33,9 +33,9 @@ and `*.*.heartbeat.>`). A check on any other subject needs that subject added
 to the role. If you change `CHECKS_BUCKET` or `STATE_BUCKET`, change the
 bucket names here too.
 
-The `history` Thing Type's prefix is `history`, the subjects the service
-answers on (`history.cmd.*`). They have no Thing code, because an account runs
-one history service. The `history` role reads any stream of the account
+The `history` Thing Type's prefix is `history.{thing}`, the subjects the
+service answers on (`history.{code}.cmd.*`), as the watchdog's. The `history`
+role subscribes to `history.*.cmd.>`, because a role is shared. The `history` role reads any stream of the account
 through a consumer named `history`, so changing `STREAMS` needs no change
 here. A history Thing also needs **Can read the inventory**, which only an
 owner or admin can tick on its edit page, and which this template does not

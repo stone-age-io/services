@@ -13,13 +13,13 @@ The design and the alternatives it rejected are in [ADR 0010](https://github.com
                       ├──► history ─────┤
  KV_twin ─────────────┘     ▲    │      └──► VictoriaLogs
                             │    │
-     history.cmd.* queries ─┘    └──► GET /api/me/inventory (the platform)
+history.{code}.cmd queries ─┘    └──► GET /api/me/inventory (the platform)
 ```
 
 1. **It reads streams.** One durable consumer, named `history`, on each stream in `STREAMS` and on `KV_twin`, the twin bucket's stream. It creates no stream: what no stream holds has no history.
 2. **The channel picks the store.** Token 2 of the subject is the channel ([ADR 0008](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0008-application-namespace.md) rule 2). `telemetry` goes to VictoriaMetrics and `evt` to VictoriaLogs. A twin value goes to VictoriaMetrics if it is a number or a boolean, and to VictoriaLogs if not. Nothing else is stored. [§3](#3-what-is-stored) has the details.
 3. **It acknowledges a message once its store has accepted it.** While a store is down, nothing for that store is acknowledged, and the server delivers it again later. The stream holds everything meanwhile.
-4. **It answers queries** on `history.cmd.metrics.query`, `history.cmd.metrics.query_range` and `history.cmd.events.query`, and returns the store's answer unchanged.
+4. **It answers queries** on `history.{code}.cmd.metrics.query`, `.metrics.query_range` and `.events.query`, and returns the store's answer unchanged.
 5. **Each minute it reads the inventory** from the platform, as its own Thing, and serves it at `GET /inventory` as `stone_thing_info` and `stone_location_info`.
 
 There is one instance per organization account, with its own VictoriaMetrics and VictoriaLogs. It runs the kit's `credskeeper` in its own process. That keeps its creds file current, and the inventory call uses the same platform session.
@@ -144,14 +144,14 @@ publish:
   - "$JS.API.CONSUMER.MSG.NEXT.*.history"
   - "$JS.ACK.*.history.>"
 subscribe:
-  - "history.cmd.>"
+  - "history.*.cmd.>"
   - "_INBOX.>"
   - "$SRV.>"
 ```
 
 The role lets the service read any stream of the account through a consumer named `history`, so `STREAMS` changes with no role change. It cannot create a stream, or a consumer under any other name.
 
-**Who can ask** is the asker's NATS role (ADR 0010 rule 6). Publish on `history.cmd.metrics.>` reads numbers about things: give it to anything that draws a chart. Publish on `history.cmd.events.>` reads events, which often say who did what: give it only to roles you trust with that. The service itself checks nothing.
+**Who can ask** is the asker's NATS role (ADR 0010 rule 6). Publish on `history.*.cmd.metrics.>` reads numbers about things: give it to anything that draws a chart. Publish on `history.*.cmd.events.>` reads events, which often say who did what: give it only to roles you trust with that. The service itself checks nothing.
 
 ---
 
@@ -198,7 +198,7 @@ A message on `{kind}.{code}.evt.…` is stored whole in VictoriaLogs, minus the 
 A payload field with one of these names is kept as `payload.<name>`, so it is neither lost nor mistaken for the service's own. VictoriaLogs flattens a nested object, so `{"card": {"format": "h10301"}}` is the field `card.format`. A body that is not a JSON object is kept whole as `raw`.
 
 ```bash
-nats req history.cmd.events.query '{"query": "kind:acc result:denied", "start": "2026-12-01T00:00:00Z", "limit": 100}'
+nats req history.HIST-7KQ-2MX.cmd.events.query '{"query": "kind:acc result:denied", "start": "2026-12-01T00:00:00Z", "limit": 100}'
 ```
 
 ### Dropped fields
@@ -215,18 +215,18 @@ A message whose token 2 is neither `telemetry` nor `evt`, such as a heartbeat or
 
 ## 4. Endpoints
 
-The service is a NATS micro service named `history`, so `nats micro ls` lists it, and `$SRV.PING`, `$SRV.INFO` and `$SRV.STATS` work. The endpoints have no scope token: an account runs one history service, so a client finds it with no lookup. A second instance joins the same queue group.
+The service is a NATS micro service named `history`, so `nats micro ls` lists it, and `$SRV.PING`, `$SRV.INFO` and `$SRV.STATS` work. The endpoints sit under the instance's Thing code, `history.{code}.cmd`, the shape of ADR 0008 rule 1, as the watchdog's and the Agent's do. An account still runs one history service: a client either knows its code or finds it with `$SRV.INFO.history`, whose metadata carries `code`. A second instance with the same code joins the same queue group. Up to v0.6.0 the subjects had no code (`history.cmd.metrics.query`).
 
 | Subject | Request | Reply |
 |---|---|---|
-| `history.cmd.metrics.query` | `query`, and optional `time` | VictoriaMetrics' `/api/v1/query` answer, unchanged |
-| `history.cmd.metrics.query_range` | `query`, `start`, `end` and `step` | VictoriaMetrics' `/api/v1/query_range` answer, unchanged |
-| `history.cmd.events.query` | `query` (LogsQL), `start`, `limit`, and optional `end` | VictoriaLogs' `/select/logsql/query` answer, unchanged: one JSON object per line |
+| `history.{code}.cmd.metrics.query` | `query`, and optional `time` | VictoriaMetrics' `/api/v1/query` answer, unchanged |
+| `history.{code}.cmd.metrics.query_range` | `query`, `start`, `end` and `step` | VictoriaMetrics' `/api/v1/query_range` answer, unchanged |
+| `history.{code}.cmd.events.query` | `query` (LogsQL), `start`, `limit`, and optional `end` | VictoriaLogs' `/select/logsql/query` answer, unchanged: one JSON object per line |
 
 The fields are the backend's own parameters, as JSON. A value may be a string or a number. A time is RFC 3339 or Unix seconds. A step is a duration such as `60s`, `5m`, `1d` or `1w`, or a number of seconds.
 
 ```bash
-nats req history.cmd.metrics.query_range '{"query": "thing_celsius{thing=\"TP-003\"}", "start": "2026-12-17T00:00:00Z", "end": "2026-12-18T00:00:00Z", "step": "5m"}'
+nats req history.HIST-7KQ-2MX.cmd.metrics.query_range '{"query": "thing_celsius{thing=\"TP-003\"}", "start": "2026-12-17T00:00:00Z", "end": "2026-12-18T00:00:00Z", "step": "5m"}'
 ```
 
 ### Errors

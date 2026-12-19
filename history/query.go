@@ -12,16 +12,29 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/micro"
+
+	"github.com/stone-age-io/kit/codes"
+	"github.com/stone-age-io/kit/subjects"
 )
 
-// The endpoints have no scope token: an account runs one history service, so
-// a client finds it with no lookup (ADR 0010 rule 3). A second instance
-// joins the same queue group.
+// The endpoints, under CommandPrefix(code).
 const (
-	SubjectMetricsQuery      = "history.cmd.metrics.query"
-	SubjectMetricsQueryRange = "history.cmd.metrics.query_range"
-	SubjectEventsQuery       = "history.cmd.events.query"
+	EndpointMetricsQuery      = "metrics.query"
+	EndpointMetricsQueryRange = "metrics.query_range"
+	EndpointEventsQuery       = "events.query"
 )
+
+// CommandPrefix is the subject the endpoints sit under for the instance with
+// Thing code code: history.{code}.cmd, the shape of ADR 0008 rule 1 with the
+// Thing code as the one scope token, as the watchdog's watchdog.{code}.cmd and
+// the Agent's agents.{code}.cmd. An account still runs one history service; a
+// second instance with the same code joins the same queue group.
+func CommandPrefix(code string) (string, error) {
+	if !codes.Valid(code) {
+		return "", fmt.Errorf("thing code %q is not a valid code", code)
+	}
+	return subjects.Join("history", code, subjects.Cmd)
+}
 
 // AddService registers the service as a NATS micro service with its three
 // query endpoints. code is this instance's Thing code: the metadata carries
@@ -30,6 +43,10 @@ const (
 func (s *Service) AddService(version, code string) (micro.Service, error) {
 	if code == "" {
 		return nil, errors.New("history: a service needs its Thing code (ADR 0008 rule 4)")
+	}
+	prefix, err := CommandPrefix(code)
+	if err != nil {
+		return nil, fmt.Errorf("history: %w", err)
 	}
 	if s.nc.Load() == nil {
 		return nil, errors.New("history: AddService before Start")
@@ -47,11 +64,11 @@ func (s *Service) AddService(version, code string) (micro.Service, error) {
 		name, subject string
 		fn            func(context.Context, []byte) reply
 	}{
-		{"metrics_query", SubjectMetricsQuery, s.metricsQuery},
-		{"metrics_query_range", SubjectMetricsQueryRange, s.metricsQueryRange},
-		{"events_query", SubjectEventsQuery, s.eventsQuery},
+		{"metrics_query", EndpointMetricsQuery, s.metricsQuery},
+		{"metrics_query_range", EndpointMetricsQueryRange, s.metricsQueryRange},
+		{"events_query", EndpointEventsQuery, s.eventsQuery},
 	} {
-		if err := svc.AddEndpoint(e.name, s.limited(e.name, e.fn), micro.WithEndpointSubject(e.subject)); err != nil {
+		if err := svc.AddEndpoint(e.name, s.limited(e.name, e.fn), micro.WithEndpointSubject(prefix+"."+e.subject)); err != nil {
 			_ = svc.Stop()
 			return nil, err
 		}

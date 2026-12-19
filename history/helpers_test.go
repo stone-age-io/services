@@ -298,3 +298,10 @@ func publish(t *testing.T, js jetstream.JetStream, subject, body string) {
 		t.Fatalf("publish %s: %v", subject, err)
 	}
 }
+
+// The subjects of the instance the tests start, with Thing code HIST-1.
+var (
+	SubjectMetricsQuery      = "history.HIST-1.cmd." + EndpointMetricsQuery
+	SubjectMetricsQueryRange = "history.HIST-1.cmd." + EndpointMetricsQueryRange
+	SubjectEventsQuery       = "history.HIST-1.cmd." + EndpointEventsQuery
+)

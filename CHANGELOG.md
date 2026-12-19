@@ -21,6 +21,23 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+**Breaking:** the history service's endpoints move under its Thing code.
+
+### Changed
+
+- **The endpoints are `history.{code}.cmd.metrics.query`,
+  `.metrics.query_range` and `.events.query`**, under the instance's
+  `THING_CODE`, as the watchdog's moved in 0.6.0 (ADR 0008 rule 1). The
+  unscoped `history.cmd.*` subjects have no responder. To upgrade:
+  - In the `history` role, change subscribe `history.cmd.>` to
+    `history.*.cmd.>`, and the Thing Type's prefix from `history` to
+    `history.{thing}` (`contract/`).
+  - In every role that asks it, change publish `history.cmd.metrics.>` and
+    `history.cmd.events.>` to `history.*.cmd.metrics.>` and
+    `history.*.cmd.events.>`.
+  - Point each client at `history.<code>.cmd.…`, or have it find the code
+    with `$SRV.INFO.history`.
+
 ### Fixed
 
 - **The history quick start sets `METRICS_TOKEN`.** It published port 8080

@@ -21,6 +21,14 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-18
+
+**Breaking:** the watchdog's endpoints move under its Thing code, and the
+`watchdog` Thing Type's prefix changes, so an organization that runs a
+watchdog follows the steps under Contract. New: the history service
+([ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md)),
+which needs platform v0.27.0.
+
 ### history
 
 - **New service: history** ([ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md)).
@@ -32,8 +40,8 @@ environment variables, the KV bucket formats and the micro endpoints in
   `.events.query` with the store's answer unchanged, within the limits of
   ADR 0006. Each minute it reads the organization's inventory from the
   platform's `GET /api/me/inventory` and serves it at `/inventory` for
-  VictoriaMetrics to scrape. It needs the platform release with
-  `reads_inventory`. See [`docs/history.md`](docs/history.md).
+  VictoriaMetrics to scrape. It needs platform v0.27.0 or later,
+  for `reads_inventory`. See [`docs/history.md`](docs/history.md).
 
 ### watchdog
 

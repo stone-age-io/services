@@ -21,7 +21,11 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
-**Breaking:** the history service's endpoints move under its Thing code.
+## [0.7.0] — 2026-12-19
+
+**Breaking:** the history service's endpoints move under its Thing code, so
+an organization that runs history updates its roles and clients, as below.
+The watchdog and creds-keeper are unchanged.
 
 ### Changed
 

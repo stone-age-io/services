@@ -36,9 +36,12 @@ docker run -d --name watchdog \
   -v /etc/watchdog/user.creds:/creds/user.creds:ro \
   -e NATS_URL=nats://hub:4222 \
   -e NATS_CREDS=/creds/user.creds \
+  -e THING_CODE=WD-7KQ-2MX \
   -p 8080:8080 \
   ghcr.io/stone-age-io/watchdog:latest
 ```
+
+`THING_CODE` is the code of the watchdog's own Thing ([Configuration](#configuration)).
 
 Images are published for `linux/amd64` and `linux/arm64`. Pin a version tag in production.
 
@@ -48,7 +51,7 @@ Download an archive from the [releases page](https://github.com/stone-age-io/ser
 
 ```bash
 go build -o bin/watchdog ./cmd/watchdog
-NATS_URL=nats://hub:4222 NATS_CREDS=/etc/watchdog/user.creds bin/watchdog
+NATS_URL=nats://hub:4222 NATS_CREDS=/etc/watchdog/user.creds THING_CODE=WD-7KQ-2MX bin/watchdog
 ```
 
 Run one instance under a restart policy, such as systemd's `Restart=always` or a container's `--restart unless-stopped`. Two instances in the same account would both write every state change.

@@ -21,6 +21,16 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+### Fixed
+
+- **The history quick start sets `METRICS_TOKEN`.** It published port 8080
+  with none, so `/inventory` answered anyone who could reach it with every
+  Thing and Location name in the organization.
+- **ADR 0005 matches the repository:** shared code is in the kit, not
+  `internal/`, and `/metrics` takes an optional `METRICS_TOKEN`. The README
+  names the platform's ADRs as 0001 to 0004 and 0008 onwards. The quick starts
+  say their `:latest` tag is for brevity.
+
 ## [0.6.0] — 2026-12-18
 
 **Breaking:** the watchdog's endpoints move under its Thing code, and the

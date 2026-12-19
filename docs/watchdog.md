@@ -43,7 +43,7 @@ docker run -d --name watchdog \
 
 `THING_CODE` is the code of the watchdog's own Thing ([Configuration](#configuration)).
 
-Images are published for `linux/amd64` and `linux/arm64`. Pin a version tag in production.
+Images are published for `linux/amd64` and `linux/arm64`. The example uses `:latest` to stay short; pin a version tag, such as `:v1.2.3`, in production.
 
 ### Binary
 

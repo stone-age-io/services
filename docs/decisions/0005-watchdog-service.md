@@ -169,7 +169,7 @@ Each account is separate, so plain `watchdog.*` subjects don't collide across te
 
 ### 8. Health and metrics
 
-The service follows the platform's contract: `GET /api/ready` and `GET /metrics`, with no login. *(Amended: readiness checks run on each request, with no background prober. See [As implemented](#as-implemented).)*
+The service follows the platform's contract: `GET /api/ready` and `GET /metrics`, with no login. *(Amended: readiness checks run on each request, with no background prober. See [As implemented](#as-implemented).)* *(Amended 2026-12-19: `/metrics` takes an optional `METRICS_TOKEN`, as Bearer or Basic, as the platform's own `/metrics` does. `/api/ready` still never asks for one. See [Watchdog configuration](../watchdog.md#configuration).)*
 
 | Readiness check | Fails when |
 |---|---|
@@ -227,20 +227,18 @@ The process is configured by environment variables only:
 ```
 stone-age-io/services
   go.mod
-  (internal/natsconn and internal/health moved to stone-age-io/kit in
-   November 2026, as natsx and health)
-  internal/natsconn/     connect, creds, reconnect hooks
-  internal/health/       /api/ready and /metrics
   watchdog/
     tracker.go           pure logic, §3
     tracker_test.go
     checks.go            parse and validate check JSON
     store.go             KV reads and writes
     service.go           micro endpoints
+    metrics.go           Prometheus metrics
+    watchdog.go          wiring
   cmd/watchdog/main.go
 ```
 
-- **Shared code:** `internal/` holds what every service in the repository shares. A service doesn't get its own copy of connection or health code.
+- **Shared code:** what every service shares, connection and health, is in [`stone-age-io/kit`](https://github.com/stone-age-io/kit) as `natsx` and `health`. A service doesn't get its own copy. *(Amended 2026-12-19: this ADR first put them in this repository's `internal/natsconn` and `internal/health`. They moved to the kit in November 2026, and the repository has no `internal/` now.)*
 - **Integration tests:** they use an embedded `nats-server` from `server/test`.
 
 ---

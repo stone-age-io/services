@@ -48,7 +48,7 @@ never connects to NATS.
 - [ADR 0006: History Services for Metrics and Logs](docs/decisions/0006-history-services.md) (superseded by [ADR 0010](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0010-history-service.md): one history service per organization, built as [history](docs/history.md))
 - [ADR 0007: creds-keeper, Platform-Managed Credentials for Account Services](docs/decisions/0007-creds-keeper.md) (amended by [ADR 0009](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions/0009-thing-credentials-in-kit.md): our own programs run the keeper in process)
 
-The platform's own decisions (0001 to 0004) are in [platform-docs](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions.md). The numbers are shared, so a new one here takes the next free number across both.
+The platform's own decisions (0001 to 0004, and 0008 onwards) are in [platform-docs](https://github.com/stone-age-io/platform-docs/blob/main/docs/decisions.md). The numbers are shared, so a new one here takes the next free number across both.
 
 ## Releases
 

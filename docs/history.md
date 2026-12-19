@@ -49,11 +49,14 @@ docker run -d --name history \
   -e METRICS_URL=http://victoriametrics:8428 \
   -e EVENTS_URL=http://victorialogs:9428 \
   -e STREAMS=TELEMETRY,EVENTS \
+  -e METRICS_TOKEN=... \
   -p 8080:8080 \
   ghcr.io/stone-age-io/history:latest
 ```
 
-Images are published for `linux/amd64` and `linux/arm64`. Pin a version tag in production.
+Images are published for `linux/amd64` and `linux/arm64`. The example uses `:latest` to stay short; pin a version tag, such as `:v1.2.3`, in production.
+
+Set `METRICS_TOKEN` whenever the port is published beyond the host. Without it, `/inventory` answers anyone who reaches the port with every Thing and Location name in the organization. VictoriaMetrics then sends the token when it scrapes ([Scrape the inventory](#scrape-the-inventory)).
 
 The volume is writable and persistent: the service writes the creds file and the platform session beside it. Remove `PLATFORM_PASSWORD` after the first start, as [creds-keeper §4](creds-keeper.md#4-remove-the-password-after-the-first-start) explains. A first start waits for its first credential before it connects to NATS.
 

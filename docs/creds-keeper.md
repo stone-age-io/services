@@ -69,7 +69,7 @@ This example runs Telegraf with a creds-keeper beside it.
 ```yaml
 services:
   creds-keeper:
-    image: ghcr.io/stone-age-io/creds-keeper:latest
+    image: ghcr.io/stone-age-io/creds-keeper:latest   # pin a version tag in production
     restart: unless-stopped
     environment:
       PLATFORM_URL: https://platform.example.com

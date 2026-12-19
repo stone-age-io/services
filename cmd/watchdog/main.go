@@ -19,6 +19,7 @@ import (
 	"github.com/stone-age-io/kit/health"
 	"github.com/stone-age-io/kit/natsx"
 
+	"github.com/stone-age-io/services/internal/keeperdirs"
 	"github.com/stone-age-io/services/watchdog"
 )
 
@@ -69,6 +70,9 @@ func run(log *slog.Logger) error {
 	if os.Getenv("PLATFORM_URL") != "" {
 		kcfg, err := credskeeper.ConfigFromEnv(os.Getenv)
 		if err != nil {
+			return err
+		}
+		if err := keeperdirs.Make(kcfg); err != nil {
 			return err
 		}
 		keeper, err = credskeeper.New(kcfg, log.With("component", "credskeeper"), credskeeper.NewMetrics(prometheus.DefaultRegisterer))

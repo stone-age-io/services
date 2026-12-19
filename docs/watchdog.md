@@ -70,7 +70,7 @@ The watchdog is configured by environment variables only.
 | `EVAL_INTERVAL` | `10s` | How often targets are evaluated. |
 | `CHECKS_BUCKET` | `watchdog_checks` | |
 | `STATE_BUCKET` | `watchdog_state` | |
-| `PLATFORM_URL` | none | When set, the watchdog keeps `NATS_CREDS` current from the platform. See [Keep its creds file current](#keep-its-creds-file-current). |
+| `PLATFORM_URL` | none | When set, the watchdog keeps `NATS_CREDS` current from the platform, and makes the directories of `NATS_CREDS` and `SESSION_FILE`, `0700`, if they do not exist. See [Keep its creds file current](#keep-its-creds-file-current). |
 | `PLATFORM_IDENTITY`, `PLATFORM_PASSWORD`, `PLATFORM_ALLOW_INSECURE`, `SESSION_FILE`, `SYNC_INTERVAL` | | As in [creds-keeper's configuration](creds-keeper.md#configuration). |
 
 The watchdog creates a missing bucket with one replica and never modifies an existing one. On a clustered JetStream, create the buckets yourself first with the replica count you want:

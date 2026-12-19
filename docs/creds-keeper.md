@@ -158,7 +158,7 @@ The service unit needs `Restart=always`, so it recovers from a Revoke and from a
 
 - **Both files are written atomically:** a temporary file in the same directory, then a rename. A reader never sees half a file.
 - **Keep them out of backups** that leave the host, such as a PocketBase application's `pb_data/`. They hold the private key and a session that signs in as the Thing.
-- **The directories must exist.** creds-keeper does not make them, because a directory it made could have the wrong owner. In our images, `/creds` and `/session` exist and belong to the service user.
+- **The directories must exist.** creds-keeper does not make them, because a directory it made could have the wrong owner: it writes credentials for another program to read. In our images, `/creds` and `/session` exist and belong to the service user. history and the watchdog keep their own credentials, so they are the owner, and they make their directories `0700` themselves.
 
 ### Device-held keys
 

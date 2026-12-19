@@ -26,6 +26,7 @@ import (
 	"github.com/stone-age-io/kit/natsx"
 
 	"github.com/stone-age-io/services/history"
+	"github.com/stone-age-io/services/internal/keeperdirs"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -59,6 +60,9 @@ func run(log *slog.Logger) error {
 	kcfg, err := credskeeper.ConfigFromEnv(os.Getenv)
 	if err != nil {
 		return fmt.Errorf("%w (the history service reads its inventory from the platform as its Thing)", err)
+	}
+	if err := keeperdirs.Make(kcfg); err != nil {
+		return err
 	}
 	keeper, err := credskeeper.New(kcfg, log.With("component", "credskeeper"), credskeeper.NewMetrics(prometheus.DefaultRegisterer))
 	if err != nil {

@@ -77,7 +77,7 @@ The service is configured by environment variables only.
 | Variable | Default | |
 |---|---|---|
 | `NATS_URL` | `nats://localhost:4222` | |
-| `NATS_CREDS` | **required** | The creds file the keeper writes. |
+| `NATS_CREDS` | **required** | The creds file the keeper writes. The service makes its directory, and the session file's, `0700` if they do not exist. |
 | `THING_CODE` | **required** | This instance's Thing code. It goes into the discovery metadata as `code`, which is how the console links the process to its Thing. |
 | `PLATFORM_URL` | **required** | The platform. The service reads its inventory from there as its Thing. |
 | `PLATFORM_IDENTITY`, `PLATFORM_PASSWORD`, `PLATFORM_ALLOW_INSECURE`, `SESSION_FILE`, `SYNC_INTERVAL` | | As in [creds-keeper's configuration](creds-keeper.md#configuration). |

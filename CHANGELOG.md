@@ -21,6 +21,17 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+### Fixed
+
+- **history and the watchdog make their creds and session directories.** The
+  kit's keeper writes only into a directory that exists, so with `NATS_CREDS`
+  in a directory nobody had made, the service retried every 30 seconds with
+  `no such file or directory` and never connected. Each now makes the
+  directories of `NATS_CREDS` and `SESSION_FILE`, `0700`, before it starts the
+  keeper, as accessd does. A directory that exists, such as a mounted volume,
+  is left as it is. creds-keeper still makes none: it writes credentials for
+  another program, and a directory it made could have the wrong owner.
+
 ## [0.7.0] — 2026-12-19
 
 **Breaking:** the history service's endpoints move under its Thing code, so

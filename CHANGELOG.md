@@ -21,6 +21,8 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-22
+
 ### Fixed
 
 - **history and the watchdog make their creds and session directories.** The

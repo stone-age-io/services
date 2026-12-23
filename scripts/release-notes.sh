@@ -56,6 +56,7 @@ service ships as a Linux binary archive below and as a container image:
 
 - \`ghcr.io/stone-age-io/watchdog:$TAG\`
 - \`ghcr.io/stone-age-io/creds-keeper:$TAG\`
+- \`ghcr.io/stone-age-io/history:$TAG\`
 
 ---
 

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/stone-age-io/kit/natsx"
 )
 
 // stateJSON is a target as stored in the state bucket and returned by
@@ -56,12 +57,18 @@ func splitStateKey(key string) (checkName, targetName string, ok bool) {
 	return strings.Cut(key, ".")
 }
 
+// bucketMaxBytes is for an account that refuses a bucket without a size, as
+// Synadia Cloud does (natsx.Sized). Elsewhere there is no limit.
+const bucketMaxBytes = 64 << 20
+
 // Bucket binds a KV bucket, creating it if it is missing. An existing bucket
 // is never modified.
 func Bucket(ctx context.Context, js jetstream.JetStream, name, description string) (jetstream.KeyValue, error) {
 	kv, err := js.KeyValue(ctx, name)
 	if errors.Is(err, jetstream.ErrBucketNotFound) {
-		kv, err = js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: name, Description: description, History: 1})
+		kv, err = natsx.Sized(ctx, js, "KV_"+name, bucketMaxBytes, func(maxBytes int64) (jetstream.KeyValue, error) {
+			return js.CreateKeyValue(ctx, jetstream.KeyValueConfig{Bucket: name, Description: description, History: 1, MaxBytes: maxBytes})
+		})
 	}
 	if err != nil {
 		return nil, fmt.Errorf("bucket %s: %w", name, err)

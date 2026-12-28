@@ -21,6 +21,12 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+### Added
+
+- **The watchdog makes its buckets on Synadia Cloud**, and on any account that
+  refuses a stream without a maximum size. There, a new one gets 64 MiB, and
+  one that exists keeps the size it has. Everywhere else nothing changes.
+
 ## [0.7.1] — 2026-12-22
 
 ### Fixed

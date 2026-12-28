@@ -7,7 +7,7 @@ require (
 	github.com/nats-io/nats.go v1.55.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.72.0
-	github.com/stone-age-io/kit v0.3.0
+	github.com/stone-age-io/kit v0.4.0
 	go.yaml.in/yaml/v3 v3.0.5
 )
 

@@ -21,6 +21,8 @@ environment variables, the KV bucket formats and the micro endpoints in
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-27
+
 ### Added
 
 - **The watchdog makes its buckets on Synadia Cloud**, and on any account that

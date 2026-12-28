@@ -7,6 +7,7 @@
 #     -v /etc/watchdog/user.creds:/creds/user.creds:ro \
 #     -e NATS_URL=nats://hub:4222 \
 #     -e NATS_CREDS=/creds/user.creds \
+#     -e THING_CODE=WATCHDOG-01 \
 #     -p 8080:8080 \
 #     watchdog
 

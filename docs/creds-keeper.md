@@ -43,7 +43,7 @@ A failed sync is tried again after 30 seconds.
 
 **The client must keep trying after an auth error.** By default nats.go stops after the same auth error two times.
 
-- **Our services** set `nats.IgnoreAuthErrorAbort()`, so they keep trying. An integration test (`TestReconnectsWithNewCredsAfterRevoke`) checks this.
+- **Our services** set `nats.IgnoreAuthErrorAbort()`, so they keep trying. An integration test in the [kit](https://github.com/stone-age-io/kit) (`natsx`, `TestReconnectsWithNewCredsAfterRevoke`) checks this.
 - **Other programs** can exit. Give them a restart policy. They connect when the new file is in place.
 
 ---

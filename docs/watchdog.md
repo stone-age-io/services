@@ -73,7 +73,7 @@ The watchdog is configured by environment variables only.
 | `PLATFORM_URL` | none | When set, the watchdog keeps `NATS_CREDS` current from the platform, and makes the directories of `NATS_CREDS` and `SESSION_FILE`, `0700`, if they do not exist. See [Keep its creds file current](#keep-its-creds-file-current). |
 | `PLATFORM_IDENTITY`, `PLATFORM_PASSWORD`, `PLATFORM_ALLOW_INSECURE`, `SESSION_FILE`, `SYNC_INTERVAL` | | As in [creds-keeper's configuration](creds-keeper.md#configuration). |
 
-The watchdog creates a missing bucket with one replica and never modifies an existing one. On a clustered JetStream, create the buckets yourself first with the replica count you want:
+The watchdog creates a missing bucket with one replica and never modifies an existing one. On an account that refuses a bucket without a maximum size, such as Synadia Cloud, it gives a new bucket 64 MiB; there, add `--max-bucket-size` to the commands below. On a clustered JetStream, create the buckets yourself first with the replica count you want:
 
 ```bash
 nats kv add watchdog_checks --replicas 3
